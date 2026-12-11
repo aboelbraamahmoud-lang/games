@@ -64,6 +64,10 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
 .qtext{font-size:clamp(28px,3.4vw,46px);font-weight:900;text-align:center;line-height:1.5;color:var(--ink);max-width:90vw}
 .pill{display:inline-block;background:var(--sky);color:var(--m);border-radius:30px;padding:6px 18px;font-weight:800;font-size:20px}
 
+.stage{overflow:hidden}
+.fit{width:100%;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;flex-shrink:0}
+html,body{overflow:hidden}
+
 .layout{display:flex;gap:24px;align-items:center;width:100%;justify-content:center}
 .hero{width:min(30vw,430px);border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
 .board{flex:1;max-width:900px;display:flex;flex-direction:column;gap:18px}
@@ -222,6 +226,46 @@ function timerBar(el, secs, onEnd) {
   return { stop() { clearInterval(h); } };
 }
 
+/* ---- auto-fit: keep the whole game inside the window (no scrolling) ---- */
+var FITZ = 1;
+function fitStage() {
+  const st = document.querySelector('.stage'); if (!st) return;
+  let f = st.querySelector(':scope > .fit');
+  if (!f) { f = document.createElement('div'); f.className = 'fit'; while (st.firstChild) f.appendChild(st.firstChild); st.appendChild(f); }
+  const H = st.clientHeight, W = st.clientWidth; if (!H || !W) return;
+  let z = FITZ;
+  for (let i = 0; i < 8; i++) {
+    f.style.zoom = z;
+    const r = f.getBoundingClientRect(), h = r.height, w = Math.max(r.width, f.scrollWidth * z);
+    let nz = z;
+    if (h > H + 1 || w > W + 1) nz = z * Math.min(H / h, W / w) * 0.985;
+    else if (z < 1 && h < H * 0.95 && w < W * 0.95) nz = Math.min(1, z * Math.min(H / h, W / w) * 0.985);
+    if (Math.abs(nz - z) < 0.004) break;
+    z = Math.max(0.35, nz);
+  }
+  f.style.zoom = z; FITZ = z;
+}
+function fitBox(el) {
+  if (!el) return; el.style.zoom = 1;
+  const r = el.getBoundingClientRect();
+  const z = Math.min(1, innerHeight * 0.94 / r.height, innerWidth * 0.94 / r.width);
+  el.style.zoom = z;
+}
+function fitAll() { fitStage(); document.querySelectorAll('.startcard,.endcard').forEach(fitBox); }
+let FIT_T = 0;
+function fitSoon() { if (FIT_T) return; FIT_T = setTimeout(() => { FIT_T = 0; fitAll(); }, 120); }
+window.addEventListener('resize', fitSoon);
+document.addEventListener('fullscreenchange', () => setTimeout(fitAll, 200));
+window.addEventListener('load', () => {
+  fitAll();
+  const st = document.querySelector('.stage');
+  if (st) new MutationObserver(ms => { if (ms.some(m => !(m.type === 'attributes' && m.target.classList && m.target.classList.contains('fit')))) fitSoon(); })
+    .observe(st, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+  new MutationObserver(fitSoon).observe(document.body, { childList: true });
+  document.querySelectorAll('img').forEach(i => { if (!i.complete) i.addEventListener('load', fitSoon); });
+  setTimeout(fitAll, 400); setTimeout(fitAll, 1200);
+});
+
 chromeInit();
 
 $('#hero').src=IMGS.t05_travel;
@@ -232,14 +276,14 @@ function build(){
  $('#bank').innerHTML=''; shuffle(PARTS).forEach(p=>{const c=document.createElement('div');c.className='chip';c.textContent=p;c.onclick=()=>put(c);$('#bank').appendChild(c);});
  $$('.slot').forEach(s=>s.onclick=()=>{if(!s.classList.contains('filled'))return;const txt=s.textContent;const c=$$('.chip').find(x=>x.textContent===txt&&x.classList.contains('used'));c&&c.classList.remove('used');
    const i=placed.indexOf(txt);placed.splice(i,1);redraw();SFX.click();});
- $('#final').style.display='none';
+ $('#final').style.display='none';$('#bank').style.display='';$('.actions').style.display='';
 }
 function redraw(){ $$('.slot').forEach((s,i)=>{s.className='slot'+(placed[i]?' filled':'');s.textContent=placed[i]||(i+1);}); }
 function put(c){ if(placed.length>=PARTS.length)return; SFX.pop(); placed.push(c.textContent); c.classList.add('used'); redraw(); }
 $('#check').onclick=()=>{
  if(placed.length<PARTS.length){oops($('#slots'),'أكملي كل البطاقات أولًا');return;}
  let ok=true; $$('.slot').forEach((s,i)=>{const g=placed[i]===PARTS[i]; s.classList.add(g?'good':'bad'); ok=ok&&g;});
- if(ok){const r=$('#slots').getBoundingClientRect();praise(r.x+r.width/2,r.y,'تعريف صحيح! أحسنتِ');$('#final').style.display='block';setTimeout(()=>endScreen('أحسنتِ يا بطلة!','عرفتِ مفهوم السياحة'),2600);}
+ if(ok){const r=$('#slots').getBoundingClientRect();praise(r.x+r.width/2,r.y,'تعريف صحيح! أحسنتِ');$('#final').style.display='block';$('#bank').style.display='none';$('.actions').style.display='none';setTimeout(()=>endScreen('أحسنتِ يا بطلة!','عرفتِ مفهوم السياحة'),2600);}
  else{oops($('#slots'),'بعض البطاقات في غير مكانها');setTimeout(()=>{const keep=[];for(let i=0;i<PARTS.length;i++){if(placed[i]===PARTS[i])keep.push(placed[i]);else break;}
    placed=keep; $$('.chip').forEach(c=>{c.classList.toggle('used',placed.includes(c.textContent));}); redraw();},1300);}
 };

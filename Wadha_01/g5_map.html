@@ -64,6 +64,10 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
 .qtext{font-size:clamp(28px,3.4vw,46px);font-weight:900;text-align:center;line-height:1.5;color:var(--ink);max-width:90vw}
 .pill{display:inline-block;background:var(--sky);color:var(--m);border-radius:30px;padding:6px 18px;font-weight:800;font-size:20px}
 
+.stage{overflow:hidden}
+.fit{width:100%;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;flex-shrink:0}
+html,body{overflow:hidden}
+
 .mapwrap{display:flex;gap:28px;align-items:center;justify-content:center;width:100%;height:100%}
 svg{height:min(80vh,760px);filter:drop-shadow(0 14px 24px rgba(0,0,0,.18))}
 .land{fill:url(#sand);stroke:#C9A15B;stroke-width:4}
@@ -236,6 +240,46 @@ function timerBar(el, secs, onEnd) {
   return { stop() { clearInterval(h); } };
 }
 
+/* ---- auto-fit: keep the whole game inside the window (no scrolling) ---- */
+var FITZ = 1;
+function fitStage() {
+  const st = document.querySelector('.stage'); if (!st) return;
+  let f = st.querySelector(':scope > .fit');
+  if (!f) { f = document.createElement('div'); f.className = 'fit'; while (st.firstChild) f.appendChild(st.firstChild); st.appendChild(f); }
+  const H = st.clientHeight, W = st.clientWidth; if (!H || !W) return;
+  let z = FITZ;
+  for (let i = 0; i < 8; i++) {
+    f.style.zoom = z;
+    const r = f.getBoundingClientRect(), h = r.height, w = Math.max(r.width, f.scrollWidth * z);
+    let nz = z;
+    if (h > H + 1 || w > W + 1) nz = z * Math.min(H / h, W / w) * 0.985;
+    else if (z < 1 && h < H * 0.95 && w < W * 0.95) nz = Math.min(1, z * Math.min(H / h, W / w) * 0.985);
+    if (Math.abs(nz - z) < 0.004) break;
+    z = Math.max(0.35, nz);
+  }
+  f.style.zoom = z; FITZ = z;
+}
+function fitBox(el) {
+  if (!el) return; el.style.zoom = 1;
+  const r = el.getBoundingClientRect();
+  const z = Math.min(1, innerHeight * 0.94 / r.height, innerWidth * 0.94 / r.width);
+  el.style.zoom = z;
+}
+function fitAll() { fitStage(); document.querySelectorAll('.startcard,.endcard').forEach(fitBox); }
+let FIT_T = 0;
+function fitSoon() { if (FIT_T) return; FIT_T = setTimeout(() => { FIT_T = 0; fitAll(); }, 120); }
+window.addEventListener('resize', fitSoon);
+document.addEventListener('fullscreenchange', () => setTimeout(fitAll, 200));
+window.addEventListener('load', () => {
+  fitAll();
+  const st = document.querySelector('.stage');
+  if (st) new MutationObserver(ms => { if (ms.some(m => !(m.type === 'attributes' && m.target.classList && m.target.classList.contains('fit')))) fitSoon(); })
+    .observe(st, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+  new MutationObserver(fitSoon).observe(document.body, { childList: true });
+  document.querySelectorAll('img').forEach(i => { if (!i.complete) i.addEventListener('load', fitSoon); });
+  setTimeout(fitAll, 400); setTimeout(fitAll, 1200);
+});
+
 chromeInit();
 
 const CARDS=[[1,'⚓','ميناء صيد','ميناء صيد في شمال قطر: صيد الأسماك يوفّر الغذاء للسكان.'],[2,'🌱','روضة (منطقة زراعية)','الروضة منخفض تتجمع فيه مياه الأمطار والتربة الخصبة، فتناسب الزراعة والرعي.'],[3,'🏭','مدينة مسيعيد الصناعية','مسيعيد على الساحل الشرقي، وتشتهر بالصناعة مثل تكرير البترول.'],[4,'🛢️','مدينة دخان الصناعية','دخان على الساحل الغربي، وترتبط باستخراج البترول.']];
@@ -248,8 +292,8 @@ function tryDrop(card,p,el){ const c=CARDS.find(x=>x[0]==card.dataset.p);
 $$('.cardx').forEach(card=>{
  card.onclick=()=>{SFX.click();sel=card;$$('.cardx').forEach(x=>x.classList.toggle('sel',x===card));$$('.pt:not(.done)').forEach(x=>x.classList.add('hl'));};
  let g=null;
- card.addEventListener('pointerdown',e=>{g=card.cloneNode(true);g.classList.add('ghost');g.style.width=card.offsetWidth+'px';document.body.appendChild(g);card.setPointerCapture(e.pointerId);mv(e);});
- const mv=e=>{if(!g)return;g.style.left=(e.clientX-g.offsetWidth/2)+'px';g.style.top=(e.clientY-30)+'px';};
+ card.addEventListener('pointerdown',e=>{g=card.cloneNode(true);g.classList.add('ghost');g.style.width=card.offsetWidth+'px';g.style.zoom=FITZ;document.body.appendChild(g);card.setPointerCapture(e.pointerId);mv(e);});
+ const mv=e=>{if(!g)return;g.style.left=(e.clientX/FITZ-g.offsetWidth/2)+'px';g.style.top=(e.clientY/FITZ-30)+'px';};
  card.addEventListener('pointermove',mv);
  card.addEventListener('pointerup',e=>{if(!g)return;g.remove();g=null;const t=$$('.pt').find(p=>{const r=p.getBoundingClientRect();return Math.hypot(e.clientX-(r.x+r.width/2),e.clientY-(r.y+r.height/2))<60;}); if(t&&!t.classList.contains('done')) tryDrop(card,t.dataset.p,t);});
 });
