@@ -68,16 +68,18 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
 .fit{width:100%;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;flex-shrink:0}
 html,body{overflow:hidden}
 
-.tl{position:relative;width:94vw;height:300px;margin-top:10px}
-.line{position:absolute;top:120px;left:2%;right:2%;height:14px;border-radius:10px;background:linear-gradient(90deg,#F2B705,#8A1538);box-shadow:0 4px 10px rgba(0,0,0,.15)}
-.node{position:absolute;top:60px;width:11%;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer}
-.dot{position:relative;width:min(118px,9vw);height:min(118px,9vw);border-radius:50%;background:#fff center/cover no-repeat;border:6px solid #F2B705;display:grid;place-items:center;font-size:40px;font-weight:900;color:var(--m);box-shadow:0 8px 20px rgba(0,0,0,.18);transition:.4s}
-.node.on .dot{border-color:#8A1538;transform:scale(1.12)}
-.node.on .num{position:absolute;bottom:-8px;right:-8px;width:38px;height:38px;font-size:21px;border-radius:50%;background:#8A1538;color:#fff;display:grid;place-items:center;border:3px solid #fff}
-.node.star .dot{border-color:#F2B705;box-shadow:0 0 0 10px rgba(242,183,5,.45),0 0 30px rgba(242,183,5,.8);transform:scale(1.22)}
-.lab{font-size:19px;font-weight:900;text-align:center;line-height:1.35;opacity:0;transform:translateY(-10px);transition:.5s;min-height:80px}
-.lab small{display:block;color:var(--t);font-size:17px}
+.tl{position:relative;width:96vw;height:370px;margin-top:6px}
+.line{position:absolute;top:calc(46px + min(72px,5.4vw) - 7px);left:1%;right:1%;height:14px;border-radius:10px;background:linear-gradient(90deg,#F2B705,#8A1538);box-shadow:0 4px 10px rgba(0,0,0,.15)}
+.node{position:absolute;top:46px;width:12.2%;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer}
+.dot{position:relative;width:min(144px,10.8vw);height:min(144px,10.8vw);border-radius:50%;background:#fff center/cover no-repeat;border:6px solid #F2B705;display:grid;place-items:center;font-size:44px;font-weight:900;color:var(--m);box-shadow:0 8px 20px rgba(0,0,0,.18);transition:.4s}
+.node.on .dot{border-color:#8A1538}
+.node.on .num{position:absolute;top:-40px;left:50%;transform:translateX(-50%);width:34px;height:34px;font-size:19px;border-radius:50%;background:#8A1538;color:#fff;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.node.star .dot{border-color:#F2B705;box-shadow:0 0 0 8px rgba(242,183,5,.45),0 0 28px rgba(242,183,5,.85)}
+.node.star .num{background:#F2B705;color:#3b2600}
+.lab{font-size:clamp(14px,1.35vw,19px);font-weight:900;text-align:center;line-height:1.35;opacity:0;transform:translateY(-10px);transition:.5s;min-height:90px;width:100%}
+.lab small{display:block;color:var(--t);font-size:clamp(13px,1.2vw,17px);white-space:nowrap;margin-top:2px}
 .node.on .lab{opacity:1;transform:none}
+
 .quiz{display:none;flex-direction:column;align-items:center;gap:16px}
 .opts{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
 .opts .btn{font-size:26px}
@@ -262,7 +264,7 @@ chromeInit();
 
 const R=[["الشيخ محمد بن ثاني", "1851 – 1878م"], ["الشيخ جاسم بن محمد بن ثاني", "1878 – 1913م"], ["الشيخ عبدالله بن جاسم آل ثاني", "1913 – 1949م"], ["الشيخ علي بن عبدالله آل ثاني", "1949 – 1960م"], ["الشيخ أحمد بن علي آل ثاني", "1960 – 1972م"], ["الشيخ خليفة بن حمد آل ثاني", "1972 – 1995م"], ["الشيخ حمد بن خليفة آل ثاني", "1995 – 2013م"], ["الشيخ تميم بن حمد آل ثاني", "2013م – حتى الآن"]];
 let next=0;
-R.forEach((r,i)=>{const n=document.createElement('div');n.className='node';n.style.right=(2+i*12.1)+'%';n.innerHTML=`<div class="dot"><span class="num">${i+1}</span></div><div class="lab">${r[0]}<small>${r[1]}</small></div>`;
+R.forEach((r,i)=>{const n=document.createElement('div');n.className='node';n.style.right=(0.9+i*12.2)+'%';n.innerHTML=`<div class="dot"><span class="num">${i+1}</span></div><div class="lab">${r[0].replace(/ (آل ثاني|بن ثاني)$/,'<br>$1')}<small>${r[1]}</small></div>`;
  n.onclick=()=>{ if(i!==next){ if(!n.classList.contains('on')) oops(n,'اكشفي بالترتيب'); return;} n.classList.add('on'); n.querySelector('.dot').style.backgroundImage='url('+IMGS['ar'+i]+')'; SFX.reveal(); const rc=n.getBoundingClientRect(); confetti(40,rc.x+rc.width/2,rc.y+60); next++;
    if(next===R.length) setTimeout(q1,1200); }; $('#tl').appendChild(n);});
 function q1(){ $('#hint').textContent='سؤال: لاحظي الخط الزمني واستنتجي'; $('#q1').style.display='flex';
